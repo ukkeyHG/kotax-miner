@@ -1,4 +1,4 @@
-AC_INIT([cpuminer-opt-gr], [1.2.4])
+AC_INIT([kotax-miner], [1.0.0])
 
 AC_PREREQ([2.59c])
 AC_CANONICAL_SYSTEM
@@ -56,10 +56,9 @@ case $MINGW_TARGET in
   x86_64-*-mingw*|amd64-*-mingw*)
     have_x86_64=true
     have_win32=true
-    CFLAGS="-Icompat/pthreads $CFLAGS"
-    PTHREAD_LDFLAGS="-Lcompat/pthreads/x64"
+    PTHREAD_LDFLAGS=""
     # SHOULD BE AT END! after -lcrypto #
-    WS2_LIBS="-L/mingw/x86_64-w64-mingw32/lib -lws2_32"
+    WS2_LIBS="-lws2_32 -lcrypt32 -lbcrypt -liphlpapi -lgdi32"
     ;;
   i*86-*-*)
     have_x86=true
@@ -108,7 +107,7 @@ AC_CHECK_LIB(jansson, json_loads, request_jansson=false, request_jansson=true)
 # GC2 for GNU static
 if test "x$have_win32" = "xtrue" ; then
    # MinGW
-   AC_CHECK_LIB([pthread], [pthread_create], PTHREAD_LIBS="-lpthreadGC2",[])
+   AC_CHECK_LIB([pthread], [pthread_create], PTHREAD_LIBS="-lpthread",[])
 else
    AC_CHECK_LIB([pthread], [pthread_create], PTHREAD_LIBS="-lpthread",[])
 fi

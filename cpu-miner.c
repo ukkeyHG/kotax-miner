@@ -173,7 +173,7 @@ __thread uint8_t cn_config[6] = {0, 0, 0, 0, 0, 0};
 uint8_t cn_config_global[6] = {0, 0, 0, 0, 0, 0};
 
 bool opt_tuned = false;
-bool opt_tune = true;
+bool opt_tune = false;
 bool opt_tune_force = false;
 uint8_t cn_tune[40][6];
 uint8_t thread_tune[40];
@@ -269,8 +269,8 @@ char *donation_userBUTK[2] = {"XdFVd4X4Ru688UVtKetxxJPD54hPfemhxg",
 char *donation_userWATC[2] = {"WjHH1J6TwYMomcrggNtBoEDYAFdvcVACR3",
                               "WYv6pvBgWRALqiaejWZ8FpQ3FKEzTHXj7W"};
 volatile bool switching_sctx_data = false;
-bool enable_donation = true;
-double donation_percent = 1.75;
+bool enable_donation = false;
+double donation_percent = 0.0;
 int dev_turn = 1;
 int turn_part = 2;
 bool dev_mining = false;
@@ -1373,6 +1373,9 @@ static bool uses_flock() {
 }
 
 static void donation_switch() {
+  if (!enable_donation || donation_percent <= 0.0) {
+    return;
+  }
   long now = time(NULL);
   if (donation_time_start <= now) {
     applog(LOG_BLUE, "Dev Fee Start");
@@ -3291,13 +3294,10 @@ out:
 }
 
 static void show_credits() {
-  printf("\n         **********  " PACKAGE_NAME " " PACKAGE_VERSION
-         "  *********** \n");
-  printf("     A CPU miner with multi algo support and optimized for CPUs\n");
-  printf("     with AVX512, SHA and VAES extensions by JayDDee.\n");
-  printf("     with Ghostrider Algo by Ausminer & Delgon.\n");
-  printf("     Jay D Dee's BTC donation address: "
-         "12tdvfF7KmAsihBXQXynT6E6th2c2pByTT\n\n");
+  printf("\n         **********  KotaX Miner (" PACKAGE_NAME " " PACKAGE_VERSION
+         ")  *********** \n");
+  printf("     GhostRider CPU miner for KotaX Core (KTXC) - Dev Fee: 0.00%%\n");
+  printf("     Based on cpuminer-opt-gr by JayDDee, Ausminer & Delgon.\n\n");
 }
 
 #define check_cpu_capability() cpu_capability(false)
@@ -3807,16 +3807,19 @@ void parse_arg(int key, char *arg) {
     opt_set_msr = false;
     break;
   case 'd':
-    // Adjust donation percentage.
+    // Adjust donation percentage (0% allowed for KotaX Miner).
     d = atof(arg);
-    if (d > 100.0) {
+    if (d <= 0.0) {
+      donation_percent = 0.0;
+      enable_donation = false;
+      applog(LOG_NOTICE, "Donation fee disabled (0%%)");
+    } else if (d > 100.0) {
       donation_percent = 100.0;
+      enable_donation = true;
       applog(LOG_NOTICE, "Setting to the maximum donation fee of 100%%");
-    } else if (d < 1.75) {
-      donation_percent = 1.75;
-      applog(LOG_NOTICE, "Setting to the mininmum donation fee of 1.75%%");
     } else {
       donation_percent = d;
+      enable_donation = true;
     }
     break;
   case 1025: // retry-pause
@@ -4353,16 +4356,16 @@ int main(int argc, char *argv[]) {
 
   donation_time_start = now + 15 + (rand() % 30);
   donation_time_stop = donation_time_start + 6000;
-  // Switch off donations if it is not using GR Algo
-  if (opt_algo != ALGO_GR) {
+  // Switch off donations if not explicitly enabled or not using GR Algo
+  if (opt_algo != ALGO_GR || !enable_donation || donation_percent <= 0.0) {
     enable_donation = false;
+    if (opt_algo == ALGO_GR && !opt_benchmark) {
+      rpc_url_original = strdup(rpc_url);
+      fprintf(stdout, "     KotaX Core GhostRider - Dev Fee: 0.00%%\n\n");
+    }
   } else if (!opt_benchmark) {
     rpc_url_original = strdup(rpc_url);
-    if (uses_flock()) {
-      fprintf(stdout, "     RTM %.2lf%% Fee\n\n", donation_percent - 0.25);
-    } else {
-      fprintf(stdout, "     RTM %.2lf%% Fee\n\n", donation_percent);
-    }
+    fprintf(stdout, "     Donation Fee: %.2lf%%\n\n", donation_percent);
   }
 
   if (!register_algo_gate(opt_algo, &algo_gate))
@@ -4743,9 +4746,9 @@ int main(int argc, char *argv[]) {
     }
   }
 #endif
-  if (opt_algo == ALGO_GR) {
-    donation_percent = (donation_percent < 1.75) ? 1.75 : donation_percent;
-    enable_donation = true;
+  if (!enable_donation || donation_percent <= 0.0) {
+    enable_donation = false;
+    donation_percent = 0.0;
   }
 
   work_restart =
@@ -4869,9 +4872,9 @@ int main(int argc, char *argv[]) {
   applog(LOG_INFO, "%d of %d miner threads started using '%s' algorithm",
          opt_n_threads, num_cpus, algo_names[opt_algo]);
 
-  if (opt_algo == ALGO_GR) {
-    donation_percent = (donation_percent < 1.75) ? 1.75 : donation_percent;
-    enable_donation = true;
+  if (!enable_donation || donation_percent <= 0.0) {
+    enable_donation = false;
+    donation_percent = 0.0;
   }
   /* main loop - simply wait for workio thread to exit */
   pthread_join(thr_info[work_thr_id].pth, NULL);

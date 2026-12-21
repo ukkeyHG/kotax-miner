@@ -188,8 +188,11 @@ void DeallocateLargePagesMemory(void **memory) {
 
 #else
 // Linux
+#ifdef HAVE_LIBNUMA
 #include <numa.h> // numa_max_node
+#endif
 #include <sys/mman.h>
+#include <unistd.h>
 
 // Should fix compile errors on some older kernels and systems.
 #ifndef MAP_HUGE_SHIFT
@@ -289,15 +292,16 @@ static bool AddNodeHugePages(size_t threads, size_t node) {
 
 // One thread should allocate 2 MiB of Large Pages.
 bool InitHugePages(size_t threads, size_t max_large_pages) {
+  int node_cpus[64];
+  memset(node_cpus, 0, 64 * sizeof(int));
+
+#ifdef HAVE_LIBNUMA
   // Detect number of nodes in the system.
   const size_t nodes = numa_max_node();
   const size_t hw_threads = numa_num_possible_cpus();
   if (opt_debug || nodes > 0) {
     applog(LOG_BLUE, "Detected %lu NUMA node(s).", nodes + 1);
   }
-
-  int node_cpus[64];
-  memset(node_cpus, 0, 64 * sizeof(int));
 
   for (size_t node = 0; node <= nodes; ++node) {
     struct bitmask *mask = numa_allocate_cpumask();
@@ -307,6 +311,11 @@ bool InitHugePages(size_t threads, size_t max_large_pages) {
     }
     numa_free_nodemask(mask);
   }
+#else
+  const size_t nodes = 0;
+  const size_t hw_threads = (size_t)sysconf(_SC_NPROCESSORS_CONF);
+  node_cpus[0] = (int)hw_threads;
+#endif
 
   // Spread Large Pages allocation through each node.
   if (threads > hw_threads) {
