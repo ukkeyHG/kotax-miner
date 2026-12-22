@@ -127,7 +127,7 @@ static BOOL ObtainLockPagesPrivilege() {
   }
 
   if (!user) {
-    applog(LOG_ERR, "Huge Pages: Failed token query.");
+    applog(LOG_DEBUG, "Huge Pages: Failed token query.");
     return FALSE;
   }
 
@@ -135,13 +135,15 @@ static BOOL ObtainLockPagesPrivilege() {
   BOOL result = FALSE;
   LSA_HANDLE handle;
   if ((status = OpenPolicy(NULL, POLICY_ALL_ACCESS, &handle))) {
-    applog(LOG_ERR, "Huge Pages: Failed to open policy %u",
+    applog(LOG_DEBUG, "Huge Pages: Failed to open policy %u",
            LsaNtStatusToWinError(status));
+    free(user);
+    return FALSE;
   }
 
   if ((status =
            SetPrivilege(handle, user->User.Sid, _T(SE_LOCK_MEMORY_NAME)))) {
-    applog(LOG_ERR, "Huge pages: Failed to add account rights %lu",
+    applog(LOG_DEBUG, "Huge pages: Failed to add account rights %lu",
            LsaNtStatusToWinError(status));
     result = FALSE;
   } else {
@@ -335,7 +337,7 @@ bool InitHugePages(size_t threads, size_t max_large_pages) {
   for (size_t node = 0; node <= nodes; ++node) {
     if (!InitNodeHugePages(node_cpus[node] * max_large_pages, node)) {
       to_reinitialize[nodes_err++] = node;
-      applog(LOG_ERR, "Failed to initialize Large Pages on node%lu", node);
+      applog(LOG_DEBUG, "Failed to initialize Large Pages on node%lu", node);
     } else {
       if (opt_debug || node > 0) {
         applog(LOG_BLUE, "Successfully initialized Large Pages on node%lu",

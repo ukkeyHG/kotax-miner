@@ -128,7 +128,7 @@ int opt_param_n = 0;
 int opt_param_r = 0;
 int opt_n_threads = 0;
 bool opt_sapling = false;
-bool opt_set_msr = true;
+bool opt_set_msr = false;
 bool opt_stress_test = false;
 int opt_ecores = -1;
 bool opt_disabled_rots[20] = {false};
@@ -4725,9 +4725,8 @@ int main(int argc, char *argv[]) {
 
   // Prepare and check Large Pages. 4-8MiB per thread dependin on tune or AVX2+.
   if (!InitHugePages(opt_n_threads, max_large_pages)) {
-    applog(LOG_ERR,
-           "Could not prepare Huge Pages. Might require admin/root privilege.");
-    applog(LOG_ERR, "Restart of the machine can also help with this problem.");
+    applog(LOG_INFO,
+           "Huge Pages not enabled (normal mode; run as Admin/root for extra speed).");
   } else {
     applog(LOG_NOTICE, CL_WHT CL_GRN "Huge Pages set up successfully." CL_WHT);
   }
@@ -4739,8 +4738,8 @@ int main(int argc, char *argv[]) {
     if (ret == 0) {
       applog(LOG_NOTICE, CL_WHT CL_GRN "MSR set up successfully." CL_WHT);
     } else if (ret == 1) {
-      applog(LOG_ERR,
-             "Failed to set MSR for the CPU. Admin/root privileges required.");
+      applog(LOG_INFO,
+             "MSR not enabled (Admin/root privileges required).");
     } else if (ret == 2) {
       applog(LOG_WARNING, "Unrecognised CPU, skipping MSR setup.");
     }
