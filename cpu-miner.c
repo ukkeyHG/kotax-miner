@@ -4354,6 +4354,11 @@ int main(int argc, char *argv[]) {
   // Get the time with random start
   parse_cmdline(argc, argv);
 
+  if (!opt_benchmark && !rpc_url) {
+    fprintf(stderr, "No URL supplied. Try `kotax-miner --help' for more information.\n");
+    return 1;
+  }
+
   donation_time_start = now + 15 + (rand() % 30);
   donation_time_stop = donation_time_start + 6000;
   // Switch off donations if not explicitly enabled or not using GR Algo
