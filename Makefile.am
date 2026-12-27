@@ -10,11 +10,11 @@ SUBDIRS	= compat
 
 ALL_INCLUDES	= @PTHREAD_FLAGS@ -fno-strict-aliasing $(JANSSON_INCLUDES) -I.
 
-bin_PROGRAMS	= cpuminer
+bin_PROGRAMS	= kotax-miner
 
 dist_man_MANS	= cpuminer.1
 
-cpuminer_SOURCES = \
+kotax_miner_SOURCES = \
   cpu-miner.c \
   util.c \
   api.c \
@@ -73,49 +73,49 @@ cpuminer_SOURCES = \
 disable_flags =
 
 if USE_ASM
-   cpuminer_SOURCES += asm/neoscrypt_asm.S
+   kotax_miner_SOURCES += asm/neoscrypt_asm.S
 if ARCH_x86
-   cpuminer_SOURCES += asm/sha2-x86.S asm/scrypt-x86.S asm/aesb-x86.S
+   kotax_miner_SOURCES += asm/sha2-x86.S asm/scrypt-x86.S asm/aesb-x86.S
 endif
 if ARCH_x86_64
-   cpuminer_SOURCES += asm/sha2-x64.S asm/scrypt-x64.S asm/aesb-x64.S
+   kotax_miner_SOURCES += asm/sha2-x64.S asm/scrypt-x64.S asm/aesb-x64.S
 endif
 if ARCH_ARM
-   cpuminer_SOURCES += asm/sha2-arm.S asm/scrypt-arm.S
+   kotax_miner_SOURCES += asm/sha2-arm.S asm/scrypt-arm.S
 endif
 else
    disable_flags += -DNOASM
 endif
 
 if HAVE_WINDOWS
-   cpuminer_SOURCES += compat/winansi.c
+   kotax_miner_SOURCES += compat/winansi.c
 endif
 
-cpuminer_LDFLAGS	= @LDFLAGS@
-cpuminer_LDADD	= @LIBCURL@ @JANSSON_LIBS@ @PTHREAD_LIBS@ @WS2_LIBS@ @NUMA_LIBS@ -lssl -lcrypto
-#cpuminer_LDADD	= @LIBCURL@ @PTHREAD_LIBS@ @WS2_LIBS@ -lssl -lcrypto \
+kotax_miner_LDFLAGS	= @LDFLAGS@
+kotax_miner_LDADD	= @LIBCURL@ @JANSSON_LIBS@ @PTHREAD_LIBS@ @WS2_LIBS@ @NUMA_LIBS@ -lssl -lcrypto
+#kotax_miner_LDADD	= @LIBCURL@ @PTHREAD_LIBS@ @WS2_LIBS@ -lssl -lcrypto \
 #									/usr/lib/x86_64-linux-gnu/libjansson.a
 
-cpuminer_CPPFLAGS = @LIBCURL_CPPFLAGS@ $(ALL_INCLUDES)
-cpuminer_CFLAGS   = -Wno-pointer-sign $(disable_flags)
+kotax_miner_CPPFLAGS = @LIBCURL_CPPFLAGS@ $(ALL_INCLUDES)
+kotax_miner_CFLAGS   = -Wno-pointer-sign $(disable_flags)
 
 if HAVE_WINDOWS
-cpuminer_CFLAGS += -Wl,--stack,10485760 -Wno-pointer-to-int-cast
+kotax_miner_CFLAGS += -Wl,--stack,10485760 -Wno-pointer-to-int-cast
 else
-#cpuminer_LDADD += /usr/lib/x86_64-linux-gnu/libnuma.a
+#kotax_miner_LDADD += /usr/lib/x86_64-linux-gnu/libnuma.a
 endif
 
 if HAVE_WINDOWS
 # use to profile an object
 # gprof_cflags = -pg -g3
-# cpuminer_LDFLAGS += -pg
-# cpuminer_CFLAGS += -fno-inline-functions -static
+# kotax_miner_LDFLAGS += -pg
+# kotax_miner_CFLAGS += -fno-inline-functions -static
 
 # copy/paste from generated Makefile
-common_ccflags = $(DEFS) $(ALL_INCLUDES) $(cpuminer_CPPFLAGS) $(CPPFLAGS) $(cpuminer_CFLAGS) $(CFLAGS)
+common_ccflags = $(DEFS) $(ALL_INCLUDES) $(kotax_miner_CPPFLAGS) $(CPPFLAGS) $(kotax_miner_CFLAGS) $(CFLAGS)
 
 # special CFLAGS (if you find a simpler way to do that tell me ;)
-cpuminer-neoscrypt.o: neoscrypt.c
+kotax_miner-neoscrypt.o: neoscrypt.c
 	@echo "CUSTOM ${@}: ${filter %.o,${^}} ${filter %.c,${^}}"
 	$(CC) $(common_ccflags) -g -O3 $(gprof_cflags) -MT $@ -MD -MP -c -o $@ $<
 

@@ -30,4 +30,4 @@ fi
 
 make -j $(nproc)
 
-strip -s cpuminer
+strip -s kotax-miner
